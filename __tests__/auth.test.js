@@ -3,22 +3,22 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
 let mongo;
-let server;
+let app;
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongo.getUri();
-  server = require('../server');
+  await mongoose.connect(process.env.MONGO_URI);
+  app = require('../server').app;
 }, 30000);
 
 afterAll(async () => {
   await mongoose.disconnect();
   if (mongo) await mongo.stop();
-  if (server && server.close) server.close();
 });
 
 test('POST /api/auth/signup returns token', async () => {
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .post('/api/auth/signup')
     .send({ username: 'u1', email: 'u1@example.com', password: 'pass123' });
 
@@ -27,7 +27,7 @@ test('POST /api/auth/signup returns token', async () => {
 });
 
 test('POST /api/auth/login returns token', async () => {
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .post('/api/auth/login')
     .send({ email: 'u1@example.com', password: 'pass123' });
 

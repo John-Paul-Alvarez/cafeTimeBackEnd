@@ -3,18 +3,18 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
 let mongo;
-let server;
+let app;
 let token;
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongo.getUri();
 
-  // Start your server AFTER setting env
-  server = require('../server');
+  await mongoose.connect(process.env.MONGO_URI);
+  app = require('../server').app;
 
   // Sign up a test user
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .post('/api/auth/signup')
     .send({ username: 'tester', email: 'tester@example.com', password: 'pass123' });
 
@@ -24,11 +24,10 @@ beforeAll(async () => {
 afterAll(async () => {
   await mongoose.disconnect();
   if (mongo) await mongo.stop();
-  if (server && server.close) server.close();
 });
 
 test('GET /api/account/address initially returns null', async () => {
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .get('/api/account/address')
     .set('Authorization', `Bearer ${token}`);
 
@@ -45,7 +44,7 @@ test('POST /api/account/address sets an address', async () => {
     lng: -79.38
   };
 
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .post('/api/account/address')
     .set('Authorization', `Bearer ${token}`)
     .send(payload);
@@ -57,7 +56,7 @@ test('POST /api/account/address sets an address', async () => {
 });
 
 test('GET /api/account/address now returns updated address', async () => {
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .get('/api/account/address')
     .set('Authorization', `Bearer ${token}`);
 
@@ -67,7 +66,7 @@ test('GET /api/account/address now returns updated address', async () => {
 });
 
 test('POST /api/account/address without displayAddress fails', async () => {
-  const res = await request('http://localhost:5000')
+  const res = await request(app)
     .post('/api/account/address')
     .set('Authorization', `Bearer ${token}`)
     .send({ extraNotes: 'missing displayAddress' });

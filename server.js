@@ -49,18 +49,25 @@ app.get('/', (req, res) => {
   res.json({ message: 'Welcome to the Cafe Ordering System API!' });
 });
 
-// MongoDB connect + listen
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("MongoDB Connected Successfully!"))
-  .catch((err) => console.error("MongoDB Connection Error:", err));
+async function startServer() {
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log("MongoDB Connected Successfully!");
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+  app.listen(PORT, () => {
+    console.log(`Server is running on http://localhost:${PORT}`);
+  });
 
-//  Add tick loop here
-const { deliveryManager } = require("./src/services/DeliveryManager");
-setInterval(() => {
-  deliveryManager.tick();
-}, 5000);
+  const { deliveryManager } = require("./src/services/DeliveryManager");
+  setInterval(() => {
+    deliveryManager.tick();
+  }, 5000);
+}
+
+if (require.main === module) {
+  startServer().catch((err) => {
+    console.error("Server startup error:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { app, startServer };
